@@ -2,7 +2,7 @@
 name: uet-test
 description: Build and run the uet client/server test across the two Linux VMs. Builds the locally-edited code (synced via mutagen) on both the server VM (edavis@172.16.71.42) and client VM (edavis@172.16.71.13), runs ./scripts/uet_test.sh on each, and reports PASS/FAIL with full client+server output on failure. Use when the user wants to test, run, or verify the uet app, run the uet_test suite, or check that changes pass on the VMs. Works from any clone/fork under /Volumes/work/sync/uec.
 argument-hint: "[--test all] [--pds pds] [--shim rawsock] [--build clean|make|none] [--build-only] [other overrides]"
-allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-test/run-uet-test.sh:*)
+allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-test/run-uet-test.sh:*), Bash(~/.claude-personal/skills/uet-test/run-uet-test.sh:*), Bash(~/.claude-work/skills/uet-test/run-uet-test.sh:*), Bash(~/.claude-shared/skills/uet-test/run-uet-test.sh:*)
 ---
 
 # uet-test
@@ -40,10 +40,11 @@ The remote working directory is derived from the local cwd by mapping
 
 Run the helper from the repo the user is working in (its cwd determines the
 remote directory). Pass through any overrides the user gave; otherwise use
-defaults.
+defaults. `<skill base dir>` is the base directory shown when this skill
+loads (under whichever config dir is active).
 
 ```bash
-~/.claude/skills/uet-test/run-uet-test.sh
+<skill base dir>/run-uet-test.sh
 ```
 
 This is the equivalent of running, on the server VM:
@@ -80,16 +81,16 @@ Examples:
 
 ```bash
 # Force a from-scratch rebuild of everything
-~/.claude/skills/uet-test/run-uet-test.sh --build clean
+<skill base dir>/run-uet-test.sh --build clean
 
 # Run only the rma test with the xdp shim
-~/.claude/skills/uet-test/run-uet-test.sh --test rma --shim xdp
+<skill base dir>/run-uet-test.sh --test rma --shim xdp
 
 # Faster iteration: don't rebuild, just rerun the test
-~/.claude/skills/uet-test/run-uet-test.sh --build none
+<skill base dir>/run-uet-test.sh --build none
 
 # Build-only pre-check: compile on both VMs, don't run the test
-~/.claude/skills/uet-test/run-uet-test.sh --build-only
+<skill base dir>/run-uet-test.sh --build-only
 ```
 
 ## Reporting back to the user

@@ -12,10 +12,11 @@ Set up a local review checkout of a GitHub pull request, then optionally analyze
 ## Step 1 — Set up the worktree
 
 Run the helper script with the PR number provided as the argument, from the repo
-the user is in:
+the user is in. `<skill base dir>` is the base directory shown when this skill
+loads (under whichever config dir is active):
 
 ```bash
-bash ~/.claude/skills/pr-review/review-pr.sh <PR-number>
+bash <skill base dir>/review-pr.sh <PR-number>
 ```
 
 The script:

@@ -2,7 +2,7 @@
 name: uet-verbs-test
 description: Build and run the uet RDMA client/server test across the two Linux VMs. Builds the locally-edited code (synced via mutagen) on both the server VM (edavis@172.16.71.42) and client VM (edavis@172.16.71.13) — uet-ref-prov dependency, RDMA apps, and the uprot kmod — ensures the uprot rdma device is up, then runs the ibv_ru_pingpong or ibv_ru_rma test binary on each and reports PASS/FAIL (both sides exit 0) with full client+server output on failure. Use when the user wants to test, run, or verify the uet RDMA app (ibv_ru_pingpong / ibv_ru_rma), or check that changes pass on the VMs. Works from any clone/fork under /Volumes/work/sync/uec.
 argument-hint: "[--app pingpong|rma] [--rma-test rma_ex64] [--app-args \"<flags>\"] [--server-app-args \"<flags>\"] [--client-app-args \"<flags>\"] [--build clean|make|none] [--build-only] [--reload]"
-allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh:*)
+allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh:*), Bash(~/.claude-personal/skills/uet-verbs-test/run-uet-verbs-test.sh:*), Bash(~/.claude-work/skills/uet-verbs-test/run-uet-verbs-test.sh:*), Bash(~/.claude-shared/skills/uet-verbs-test/run-uet-verbs-test.sh:*)
 ---
 
 # uet-verbs-test
@@ -67,10 +67,11 @@ The remote working directory is derived from the local cwd by mapping
 
 Run the helper from the repo the user is working in (its cwd determines the
 remote directory). Pass through any overrides the user gave; otherwise use
-defaults.
+defaults. `<skill base dir>` is the base directory shown when this skill
+loads (under whichever config dir is active).
 
 ```bash
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh
+<skill base dir>/run-uet-verbs-test.sh
 ```
 
 This is the equivalent of running, on the server VM:
@@ -123,25 +124,25 @@ Examples:
 
 ```bash
 # Default: incremental build + ensure device + run ibv_ru_pingpong
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh
+<skill base dir>/run-uet-verbs-test.sh
 
 # Force a from-scratch rebuild of everything
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --build clean
+<skill base dir>/run-uet-verbs-test.sh --build clean
 
 # Run ibv_ru_rma with the rma_ex test type
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --app rma --rma-test rma_ex
+<skill base dir>/run-uet-verbs-test.sh --app rma --rma-test rma_ex
 
 # Pingpong with the new post-send WR API and polling (no CQ events)
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --new-send --no-events
+<skill base dir>/run-uet-verbs-test.sh --new-send --no-events
 
 # Faster iteration: don't rebuild, just rerun the test
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --build none
+<skill base dir>/run-uet-verbs-test.sh --build none
 
 # Build-only pre-check: compile all stages on both VMs, skip device + test
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --build-only
+<skill base dir>/run-uet-verbs-test.sh --build-only
 
 # Force-reload the freshly-built kmod + rdma device before testing
-~/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh --reload
+<skill base dir>/run-uet-verbs-test.sh --reload
 ```
 
 ## Forwarding arbitrary app flags

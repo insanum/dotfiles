@@ -14,8 +14,11 @@
 set -u
 
 # ---- harnesses + remote dirs ------------------------------------------------
-HARNESS_V="${UET_RDMA_HARNESS:-$HOME/.claude/skills/uet-verbs-test/run-uet-verbs-test.sh}"
-HARNESS_RP="${UET_REFPROV_HARNESS:-$HOME/.claude/skills/uet-test/run-uet-test.sh}"
+# The harnesses are sibling skills, so find them next to this one rather than
+# under a fixed config dir (~/.claude, ~/.claude-personal, ... all link here).
+SKILLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HARNESS_V="${UET_RDMA_HARNESS:-$SKILLS_DIR/uet-verbs-test/run-uet-verbs-test.sh}"
+HARNESS_RP="${UET_REFPROV_HARNESS:-$SKILLS_DIR/uet-test/run-uet-test.sh}"
 OUT="${UET_MATRIX_OUT:-/tmp/uet_matrix}"
 
 # mutagen mirrors the local tree to both VMs: /Volumes/work/sync -> /home/edavis/sync

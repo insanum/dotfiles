@@ -2,7 +2,7 @@
 name: uet-matrix
 description: Run the UET test matrix across two suites and both address families on the two Linux VMs, or a selected subset. Suite "verbs" = ibv_ru_rma / ibv_ru_pingpong via the uet-verbs-test harness (rdma-core uprot provider): every feature axis (app-specified vs provider-assigned QPN, symmetric/asymmetric/absolute addressing, plain/derived/job/user-key MRs, address table, 64/32-bit keys, legacy vs builder ops, multi-SGE, 32/64-bit immediates). Suite "refprov" = ./scripts/uet_test.sh via the uet-test harness (uet-ref-prov standalone ./uet app): one cell per PDS/security mode (sng, pds, pds_direct, pds_cluster, pds_cluster_ssi, pds_server_ssi), each running all test types, shim=rawsock. Both suites sweep IPv4 (GID 1) and IPv6 link-local (GID 0), reporting per-cell PASS/FAIL and a final TOTAL. Use when the user wants to run the test matrix, the full compliance sweep, all the tests, IPv4+IPv6 coverage, the verbs and/or ref-prov suites; to list the available tests; to run one/some tests; or to dump the exact per-test command lines. IPv6 link-local peers are discovered dynamically from each VM's data-plane interface. Works from any clone/fork under /Volumes/work/sync/uec: the verbs suite tests whichever repo the current working directory is in (the remote dir is derived from cwd, with no hardcoded fallback), so cd to the fork you want to test before running.
 argument-hint: "[--list] [--debug] [--suite verbs|refprov|both] [--family v4|v6|both] [--build clean|make|none] [--iters N] [--timeout S] [TEST ...]"
-allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-matrix/run-uet-matrix.sh:*)
+allowed-tools: Bash(bash:*), Bash(~/.claude/skills/uet-matrix/run-uet-matrix.sh:*), Bash(~/.claude-personal/skills/uet-matrix/run-uet-matrix.sh:*), Bash(~/.claude-work/skills/uet-matrix/run-uet-matrix.sh:*), Bash(~/.claude-shared/skills/uet-matrix/run-uet-matrix.sh:*)
 ---
 
 # uet-matrix
@@ -47,11 +47,15 @@ A full sweep is **both suites × both families** = (27+6) × 2 = **66 cells**.
 
 ## Running it
 
-Invoke the helper directly and pass the user's arguments through:
+Invoke the helper from this skill's base directory and pass the user's
+arguments through:
 
 ```
-~/.claude/skills/uet-matrix/run-uet-matrix.sh [options] [TEST ...]
+<skill base dir>/run-uet-matrix.sh [options] [TEST ...]
 ```
+
+It finds the `uet-verbs-test` and `uet-test` harnesses in the sibling skill
+directories, so it works under any config dir.
 
 A full sweep is long-running (two clean builds + 54 client/server runs; the
 refprov TSS cells are especially slow). Prefer running it in the **background**
