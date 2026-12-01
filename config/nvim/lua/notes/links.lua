@@ -121,8 +121,57 @@ local function find()
     )
 end
 
+-- Follow a CAS wikilink under the cursor. The CAS mirrors live in the hidden
+-- .cas/ directory so markdown_oxide never indexes them (one tree costs it
+-- +2.4s startup and +230MB), which means 'gd' cannot follow these links.
+-- Page names are <tree>-<node>, e.g. thor3_8p6-chip_core_roce_TAU, and the
+-- page lives at .cas/<tree>/<page>.md
+local function cas_open()
+    local line = vim.api.nvim_get_current_line()
+    local col = vim.api.nvim_win_get_cursor(0)[2] + 1
+    local link
+    local init = 1
+    while true do
+        local s, e, inner = line:find('%[%[([^%]]+)%]%]', init)
+        if not s then break end
+        if col >= s and col <= e then link = inner; break end
+        init = e + 1
+    end
+    if not link then
+        vim.notify('No wikilink under cursor', vim.log.levels.ERROR)
+        return
+    end
+
+    -- inside a pipe table the alias separator is escaped as \|
+    link = link:gsub('\\|', '|')
+    local target = extract_link_target(link)
+    local heading = link:match('^[^|]*#([^|]+)')
+    local tree = target:match('^([%w]+_[%w]+)%-')
+    local path = tree and string.format('%s/.cas/%s/%s.md',
+                                        config.notes_dir, tree, target)
+    -- diff extracts from cas-diff.py: <from>__<to>, e.g. thor3_8p5__thor3_8p6
+    if not path and target:match('^[%w]+_[%w]+__[%w]+_[%w]+$') then
+        path = string.format('%s/.cas/_diffs/%s.md', config.notes_dir, target)
+    end
+    if not path or vim.fn.filereadable(path) == 0 then
+        vim.notify('Not a mirrored CAS page: ' .. target, vim.log.levels.ERROR)
+        return
+    end
+
+    vim.cmd.edit(vim.fn.fnameescape(path))
+    if heading then
+        local pat = '\\V\\^#\\+ ' .. vim.fn.escape(vim.trim(heading), '\\') .. '\\$'
+        if vim.fn.search(pat, 'cw') == 0 then
+            vim.notify('Heading not found: ' .. heading, vim.log.levels.WARN)
+        end
+    end
+end
+
 -- register commands
 
 vim.api.nvim_create_user_command('NotesBrokenLinks', find,
     { desc = 'Find all broken wiki-links in notes' })
+
+vim.api.nvim_create_user_command('NotesCasOpen', cas_open,
+    { desc = 'Open the CAS page linked under the cursor' })
 

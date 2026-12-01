@@ -10,9 +10,13 @@ preset_column_widths = [ 0.25, 0.33, 0.50, 0.66, 0.75 ]
 
 #auto_center = true
 
+animation_speed = 16.0
+create_virtual_workspace_automatically = true
+reap_empty_workspaces = true
+
 [padding]
 
-top = 5
+top = 0
 bottom = 10
 left = 10
 right = 10
@@ -26,7 +30,7 @@ continuous = true
 [swipe.scroll]
 
 modifier = "alt"
-vertical_modifier = "alt + shift"
+vertical_modifier = "ctrl + alt"
 
 [bindings]
 
@@ -35,22 +39,25 @@ window_focus_east = "alt - l"
 window_focus_north = "alt - k"
 window_focus_south = "alt - j"
 
-window_swap_west = "cmd + alt - h"
-window_swap_east = "cmd + alt - l"
-window_swap_north = "cmd + alt - k"
-window_swap_south = "cmd + alt - j"
+window_swap_west = "alt + shift - h"
+window_swap_east = "alt + shift - l"
+window_swap_north = "alt + shift - k"
+window_swap_south = "alt + shift - j"
 
 window_center = "alt - c"
-window_resize = "alt - r"
+window_grow = "alt - r"
+window_shrink = "alt + shift - r"
 window_fullwidth = "alt - f"
 
+# manage / unmanage = unfloat or float as window
 window_manage = "alt + shift - t"
-window_stack = "alt - ]"
-window_unstack = "alt + shift - ]"
+window_stack = "alt - ["
+window_unstack = "alt - ]"
+window_tabbeddisplay = "alt - t"
 window_equalize = "alt + shift - e"
 
-window_virtual_north = "alt + shift - k"
-window_virtual_south = "alt + shift - j"
+window_virtual_north = "cmd + alt - k"
+window_virtual_south = "cmd + alt - j"
 window_virtualmove_north = "cmd + alt + shift - k"
 window_virtualmove_south = "cmd + alt + shift - j"
 
@@ -65,6 +72,15 @@ enabled = true
 color = "#ffa500"
 width = 2.0
 radius = 12.0
+
+[decorations.tab_indicator]
+enabled = true
+position = 'left'
+width = 6.0
+gap = 2.0
+segment_gap = 4.0
+active_color = "#00FFFF"
+inactive_color = "#666666"
 
 [windows.finder]
 title = ".*"
@@ -132,6 +148,6 @@ floating = true
 
 [windows.all]
 title = ".*"
-horizontal_padding = 5
-vertical_padding = 0
+horizontal_padding = 6
+vertical_padding = 6
 

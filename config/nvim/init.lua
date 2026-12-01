@@ -1,4 +1,9 @@
 
+-- Rex is a Ghostty clone that snacks.image doesn't detect
+if vim.env.TERM_PROGRAM == "rex" then
+  vim.env.SNACKS_GHOSTTY = "true"
+end
+
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 

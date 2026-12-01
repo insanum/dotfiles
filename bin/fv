@@ -96,13 +96,26 @@ elif [[ "$extension" = "md" ||
     #
     # mdfried "$1"
 
-    if ! command -v mdterm &>/dev/null; then
-        echo "Error: mdterm not found. Install mdterm." >&2
-        exit 1
+    # mdterm is a TUI, so piped output (scripts, tools) gets plain bat instead
+    if [[ ! -t 1 ]]; then
+        exec bat $bat_opts "$1"
     fi
 
-    #mdterm --theme dark "$1"
-    /Volumes/work/git/mdterm/target/release/mdterm --theme dark "$1"
+    # Prefer the local dev build, fall back to whatever is installed
+    mdterm=/Volumes/work/git/mdterm/target/release/mdterm
+    if [[ ! -x "$mdterm" ]]; then
+        if ! mdterm=$(command -v mdterm); then
+            echo "Error: mdterm not found. Install mdterm." >&2
+            exit 1
+        fi
+    fi
+
+    # Rex is a Ghostty clone that mdterm doesn't recognise
+    if [[ "$TERM_PROGRAM" = "rex" ]]; then
+        export TERM_PROGRAM=ghostty
+    fi
+
+    "$mdterm" --theme dark "$1"
 
     # if ! command -v glow &>/dev/null; then
     #     echo "Error: glow not found. Install glow." >&2
@@ -191,20 +204,22 @@ elif [[ "$kind" = "x-xz" ||
 
 elif [[ "$category" = image ]]; then
 
-    if [ -n "$KITTY_WINDOW_ID" ]; then
-        kitten icat "$1"
-    else
-        if ! command -v chafa &>/dev/null; then
-            echo "Error: chafa not found. Install chafa." >&2
-            exit 1
-        fi
+    kitten icat "$1"
 
-        if [[ -n "$FZF_PREVIEW_COLUMNS" && -n "$FZF_PREVIEW_LINES" ]]; then
-            chafa -s ${FZF_PREVIEW_COLUMNS}x${FZF_PREVIEW_LINES} --clear "$1"
-        else
-            chafa --clear "$1"
-        fi
-    fi
+    # if [ -n "$KITTY_WINDOW_ID" ]; then
+    #     kitten icat "$1"
+    # else
+    #     if ! command -v chafa &>/dev/null; then
+    #         echo "Error: chafa not found. Install chafa." >&2
+    #         exit 1
+    #     fi
+    #
+    #     if [[ -n "$FZF_PREVIEW_COLUMNS" && -n "$FZF_PREVIEW_LINES" ]]; then
+    #         chafa -s ${FZF_PREVIEW_COLUMNS}x${FZF_PREVIEW_LINES} --clear "$1"
+    #     else
+    #         chafa --clear "$1"
+    #     fi
+    # fi
 
 elif [[ "$kind" = pdf ]]; then
 

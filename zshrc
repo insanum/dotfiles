@@ -11,6 +11,7 @@ if [[ -d /opt/homebrew/bin ]]; then
     #export HOMEBREW_NO_ENV_HINTS=1
     export HOMEBREW_NO_REQUIRE_TAP_TRUST=1
     eval "$(/opt/homebrew/bin/brew shellenv)"
+    alias brew=proxy_brew
 elif [[ -d /home/linuxbrew/.linuxbrew/bin ]]; then
     eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi

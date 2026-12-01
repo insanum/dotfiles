@@ -136,6 +136,7 @@ end
 -- <leader>n<.> - Miscellaneous
 local misc_maps = {
     { 'nP', 'NotesPdfOpen',        '[N]otes [P]DF Expert' },
+    { 'nC', 'NotesCasOpen',        '[N]otes [C]AS link open' },
     { 'nx', 'NotesExcalidrawEdit', '[N]otes E[X]calidraw' },
     { 'nB', 'NotesBrokenLinks',    '[N]otes [B]roken Links' },
     { 'nd', 'NotesRandom',         '[N]otes Ran[D]om' },
@@ -176,6 +177,7 @@ local notes_help = {
     '',
     '<leader>nx                         Open image under cursor (Excalidraw)',
     '<leader>nP                         Open PDF under cursor (PDF Expert)',
+    '<leader>nC                         Open CAS page linked under cursor',
     '',
     '<leader>jdd  :Journal [+/-N]       Journal Day',
     '<leader>jdp  :Journal -1           Journal Previous Day',
