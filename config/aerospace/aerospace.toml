@@ -1,0 +1,130 @@
+# AeroSpace config (AeroSpace 0.21.3-Beta)
+# Reference: https://nikitabobko.github.io/AeroSpace/guide
+# Commands:  https://nikitabobko.github.io/AeroSpace/commands
+#
+# Keybindings mirror config/rift/config.toml (which mirrors config/paneru).
+# Only one window manager should run at a time.
+
+config-version = 2
+
+# Focus border via JankyBorders. order=above is required: with the default the
+# border is drawn underneath the window and is not visible.
+after-startup-command = [
+    'exec-and-forget /opt/homebrew/bin/borders active_color=0xffffa500 inactive_color=0x00000000 width=2.0 style=round hidpi=on order=above',
+]
+
+# Off while comparing against rift; enable to make AeroSpace the default.
+start-at-login = false
+
+auto-reload-config = true
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+
+# Pixels each window in an accordion sticks out (matches rift stack_offset).
+accordion-padding = 30
+
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'horizontal'
+
+# Mouse follows focus.
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+on-focus-changed = ['move-mouse window-lazy-center']
+
+focus-follows-mouse.enabled = true
+
+automatically-unhide-macos-hidden-apps = false
+
+# workspace next/prev walks every workspace on the monitor, so keep a fixed
+# set of five (matches rift default_workspace_count).
+persistent-workspaces = ['1', '2', '3', '4', '5']
+
+on-mode-changed = []
+
+key-mapping.preset = 'qwerty'
+
+# Same gaps as rift: outer = 10 + 6, top = 0 + 6, inner = 6 + 6.
+gaps.inner.horizontal = 12
+gaps.inner.vertical = 12
+gaps.outer.left = 16
+gaps.outer.bottom = 16
+gaps.outer.top = 6
+gaps.outer.right = 16
+
+# Floating windows. The first matching rule wins.
+on-window-detected = [
+    { if = 'test %{app-bundle-id} = com.apple.finder', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.reminders', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.MobileSMS', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.Notes', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.systempreferences', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.raycast.macos', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.Stickies', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.stonerl.Thaw', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = org.hammerspoon.Hammerspoon', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.TV', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.colliderli.iina', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = net.imput.helium && test %{window-title} ~= bitwarden', run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = net.kovidgoyal.kitty && test %{window-title} ~= INBOX', run = 'layout floating' },
+    # ~= is a case-insensitive regex match. Regexes containing reserved
+    # characters such as * must be quoted.
+    { if = 'test %{window-title} ~= "picture.*in.*picture"', run = 'layout floating' },
+]
+
+[mode.main.binding]
+# Focus
+alt-h = 'focus left'
+alt-j = 'focus down'
+alt-k = 'focus up'
+alt-l = 'focus right'
+
+# Move the focused window (i3-style):
+#   neighbor is a container  -> the window moves into it
+#   focused window nested    -> the window leaves the container on that side
+#   neighbor is a window     -> the two windows swap
+alt-shift-h = 'move left'
+alt-shift-l = 'move right'
+alt-shift-k = 'move up'
+alt-shift-j = 'move down'
+
+# Swap with the neighboring window without entering or leaving containers.
+alt-cmd-shift-h = 'swap left'
+alt-cmd-shift-l = 'swap right'
+
+# Stacks (accordions)
+# join-with groups the focused window with its left neighbor in a vertical
+# container; layout accordion then turns that container into an accordion.
+# The chain stops early (via &&) when:
+#   - the focused window is already in an accordion (parent is not *_tiles)
+#   - there is no window to the left (join-with fails)
+# To add a window to an existing accordion, use alt-shift-h/l instead.
+alt-leftSquareBracket = 'test %{window-parent-container-layout} ~= tiles && join-with left && layout accordion'
+# AeroSpace has no unjoin command; this flattens every container on the
+# workspace back into a single row.
+alt-rightSquareBracket = 'flatten-workspace-tree'
+alt-t = 'layout tiles accordion'
+alt-c = 'layout horizontal vertical'
+
+# Sizing
+alt-r = 'resize width +100'
+alt-shift-r = 'resize width -100'
+alt-shift-e = 'balance-sizes'
+# Fullscreen within the outer gaps.
+alt-f = 'fullscreen'
+
+# Floating
+alt-shift-t = 'layout floating tiling'
+
+# Workspaces (next/previous only, no wrapping)
+alt-cmd-k = 'workspace prev'
+alt-cmd-j = 'workspace next'
+alt-cmd-shift-k = 'move-node-to-workspace --focus-follows-window prev'
+alt-cmd-shift-j = 'move-node-to-workspace --focus-follows-window next'
+
+# Disable the macOS "Hide application" and "Hide others" shortcuts, which
+# conflict with tiling. This also takes cmd-h away from every app.
+cmd-h = []
+cmd-alt-h = []
+
+# Quit AeroSpace.
+ctrl-alt-q = 'exec-and-forget osascript -e "quit app \"AeroSpace\""'

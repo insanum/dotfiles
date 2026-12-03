@@ -5,7 +5,7 @@ paneru.setup({
 		focus_follows_mouse = true,
 		mouse_follows_focus = true,
 		preset_column_widths = { 0.25, 0.33, 0.5, 0.66, 0.75 },
-		animation_speed = 16.0,
+		animation_speed = 20.0,
 		create_virtual_workspace_automatically = true,
 		reap_empty_workspaces = true,
 	},
@@ -78,6 +78,11 @@ paneru.setup({
 		reminders = {
 			title = ".*",
 			bundle_id = "com.apple.reminders",
+			floating = true,
+		},
+		messages = {
+			title = ".*",
+			bundle_id = "com.apple.MobileSMS",
 			floating = true,
 		},
 		notes = {

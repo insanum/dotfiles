@@ -1,0 +1,166 @@
+#!/bin/zsh -f
+#
+# rift-layout - layout actions for rift (traditional layout) built on
+# `rift-cli query layout` and `rift-cli execute`.
+#
+# Usage: rift-layout [-n] <action> [argument]
+#
+#   move left|right    Move the focused window one step:
+#                        window is in a stack/split  -> leave it on that side
+#                        neighbor is a stack/split   -> join the neighbor
+#                        neighbor is a plain window  -> stack the two windows
+#   swap left|right    Swap the focused column (window or whole stack) with
+#                      the neighboring column. Swapping two stacks is not
+#                      supported.
+#   unstack            Pull the focused window out of its stack, placing it
+#                      to the right of the stack.
+#   width grow|shrink  Step the focused column to the next larger/smaller
+#                      preset width (fraction of the row). No wrap-around.
+#
+#   -n                 Print the rift-cli commands instead of running them.
+#
+# rift applies each `rift-cli execute` command before replying, so commands
+# issued in sequence observe each other's effects. rift reports success for
+# every command, so all decisions are made from the layout queried up front.
+#
+# Requires: rift-cli, jq.
+
+emulate -L zsh
+setopt no_unset pipe_fail
+
+path=(/opt/homebrew/bin /usr/local/bin /usr/bin /bin $path)
+
+# Column width presets for `width`, as fractions of the row.
+presets='[0.25, 0.33, 0.5, 0.66, 0.75]'
+
+usage() {
+    print -u2 "usage: rift-layout [-n] move|swap left|right"
+    print -u2 "       rift-layout [-n] unstack"
+    print -u2 "       rift-layout [-n] width grow|shrink"
+    exit 2
+}
+
+dry_run=0
+if [[ ${1-} == -n ]]; then
+    dry_run=1
+    shift
+fi
+
+action=${1-}
+arg=${2-}
+case $action in
+    move|swap) [[ $arg == (left|right) ]] || usage ;;
+    unstack)   arg= ;;
+    width)     [[ $arg == (grow|shrink) ]] || usage ;;
+    *)         usage ;;
+esac
+
+# The jq program reads `rift-cli query layout` output and prints one rift-cli
+# command per line as tab-separated arguments. No output means nothing to do.
+read -r -d '' program <<'EOF'
+def is_container: .node_type == "container";
+
+# Paths of the node at $p and each ancestor below the root, deepest first.
+def self_and_ancestors($p): [range($p | length; 0; -2) as $k | $p[:$k]];
+
+def repeat_cmd($n; $cmd): [range($n) | $cmd];
+
+.container_tree as $root
+| .focused_window as $focused
+| ($root | first(paths(type == "object" and .node_type == "window"
+                       and .window_id == $focused))) as $wpath
+# rift's tree selection can sit on a container above the focused window
+# (e.g. after `ascend`). Commands act on the selection, so first descend to
+# the focused window. descend follows each container's last-selected child.
+| ($root | first(paths(type == "object" and .is_selected == true))) as $spath
+| (if $spath != null and ($spath | length) < ($wpath | length)
+      and $wpath[:($spath | length)] == $spath
+   then repeat_cmd((($wpath | length) - ($spath | length)) / 2;
+                   ["layout", "descend"])
+   else []
+   end) as $reselect
+# Column: the deepest ancestor-or-self of the focused window whose parent is a
+# horizontal (side-by-side) container.
+| first(self_and_ancestors($wpath)[]
+        | . as $q
+        | select(($root | getpath($q[:-2]) | .layout_kind) == "horizontal")) as $cpath
+| ($root | getpath($cpath)) as $col
+| ($root | getpath($cpath[:-2])) as $row
+| $cpath[-1] as $idx
+| ((($wpath | length) - ($cpath | length)) / 2) as $depth   # 0 = plain window
+| (if $dir == "left" then $idx - 1 else $idx + 1 end) as $nidx
+| (if $nidx >= 0 and $nidx < ($row.children | length)
+   then $row.children[$nidx] else null end) as $nb
+
+| if $action == "move" then
+    if $depth > 0 then
+        [["layout", "move-node", $dir]]
+    elif $nb == null then
+        []
+    elif ($nb | is_container) then
+        [["layout", "move-node", $dir]]
+    else
+        [["layout", "join-window", $dir], ["layout", "toggle-stack"]]
+    end
+
+  elif $action == "swap" then
+    if $nb == null then
+        []
+    elif ($col | is_container) and ($nb | is_container) then
+        error("swapping two stacks is not supported")
+    elif ($col | is_container) then
+        # Select the whole column, move it past the neighbor, then descend
+        # back to the window. (Refocusing by window id does not reset the
+        # selection when the window already has focus.)
+        repeat_cmd($depth; ["layout", "ascend"])
+        + [["layout", "move-node", $dir]]
+        + repeat_cmd($depth; ["layout", "descend"])
+    elif ($nb | is_container) then
+        # The first move-node puts the window into the neighboring stack, the
+        # second moves it out on the far side, so the stack and the window
+        # trade places without changing focus.
+        [["layout", "move-node", $dir], ["layout", "move-node", $dir]]
+    else
+        [["layout", "move-node", $dir]]
+    end
+
+  elif $action == "unstack" then
+    if $depth > 0 then [["layout", "move-node", "right"]] else [] end
+
+  elif $action == "width" then
+    if ($row.children | length) < 2 then
+        []
+    else
+        # Ratio of the column to the row, excluding the gaps between columns.
+        ([$row.children[].frame.size.width] | add) as $total
+        | ($col.frame.size.width / $total) as $ratio
+        | 0.02 as $tol
+        | (if $dir == "grow"
+           then [$presets[] | select(. > $ratio + $tol)] | first
+           else [$presets[] | select(. < $ratio - $tol)] | last
+           end) as $target
+        | if $target == null then []
+          else [["window", "resize-by", "--amount=\($target - $ratio)"]]
+          end
+    end
+  else
+    error("unknown action")
+  end
+| (if length > 0 then $reselect + . else . end)
+| .[]
+| @tsv
+EOF
+
+layout=$(rift-cli query layout) || exit 1
+
+steps=$(jq -r --arg action "$action" --arg dir "$arg" \
+    --argjson presets "$presets" "$program" <<<"$layout") || exit 1
+
+for line in ${(f)steps}; do
+    cmd=("${(@ps:\t:)line}")
+    if (( dry_run )); then
+        print -r -- rift-cli execute ${(q-)cmd}
+    else
+        rift-cli execute "${cmd[@]}" >/dev/null || exit 1
+    fi
+done
